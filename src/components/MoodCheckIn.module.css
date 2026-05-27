@@ -1,0 +1,179 @@
+.card {
+	width: 100%;
+	max-width: 520px;
+	background: rgba(255, 255, 255, 0.92);
+	border: 1px solid rgba(74, 107, 82, 0.15);
+	border-radius: 16px;
+	padding: 2rem;
+	box-shadow: 0 8px 32px rgba(44, 62, 50, 0.08);
+	text-align: center;
+}
+
+.heading {
+	margin: 0 0 0.5rem;
+	font-size: 1.25rem;
+	font-weight: 600;
+	color: #2c4a34;
+}
+
+.subheading {
+	margin: 0 0 1.5rem;
+	font-size: 0.9rem;
+	color: #5a7260;
+}
+
+.scale {
+	display: flex;
+	justify-content: center;
+	gap: 0.5rem;
+	margin-bottom: 0.75rem;
+}
+
+.moodBtn {
+	width: 48px;
+	height: 48px;
+	border-radius: 50%;
+	border: 2px solid rgba(74, 107, 82, 0.25);
+	background: #fff;
+	color: #4a6b52;
+	font-size: 1rem;
+	font-weight: 600;
+	cursor: pointer;
+	transition: all 0.15s;
+}
+
+.moodBtn:hover {
+	border-color: #4a6b52;
+	background: #f0f5f1;
+}
+
+.moodBtnActive {
+	background: #4a6b52;
+	border-color: #4a6b52;
+	color: #fff;
+}
+
+.moodLabel {
+	margin: 0 0 1.5rem;
+	font-size: 0.9rem;
+	color: #4a6b52;
+	min-height: 1.25rem;
+}
+
+.options {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	margin-bottom: 1.5rem;
+	text-align: left;
+}
+
+.toggleRow {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	font-size: 0.9rem;
+	color: #4a5f50;
+}
+
+.toggleRow input {
+	width: 18px;
+	height: 18px;
+	accent-color: #4a6b52;
+}
+
+.actions {
+	display: flex;
+	flex-direction: column;
+	gap: 0.6rem;
+}
+
+.primaryBtn {
+	padding: 0.75rem 1.25rem;
+	font-size: 1rem;
+	font-weight: 500;
+	background: #4a6b52;
+	color: #fff;
+	border: none;
+	border-radius: 10px;
+	cursor: pointer;
+}
+
+.primaryBtn:hover:not(:disabled) {
+	background: #3d5a44;
+}
+
+.primaryBtn:disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+
+.backBtn {
+	padding: 0.5rem;
+	background: none;
+	border: none;
+	color: #5a7260;
+	font-size: 0.85rem;
+	cursor: pointer;
+}
+
+.scheduleSection {
+	margin-top: 1rem;
+	padding-top: 1rem;
+	border-top: 1px solid rgba(74, 107, 82, 0.12);
+	text-align: left;
+}
+
+.scheduleTitle {
+	margin: 0 0 0.5rem;
+	font-size: 0.85rem;
+	font-weight: 600;
+	color: #3d5a44;
+}
+
+.scheduleRow {
+	display: flex;
+	gap: 0.5rem;
+	align-items: center;
+}
+
+.datetimeInput {
+	flex: 1;
+	padding: 0.5rem;
+	border: 1px solid rgba(74, 107, 82, 0.25);
+	border-radius: 8px;
+	font-size: 0.85rem;
+}
+
+.smallBtn {
+	padding: 0.5rem 0.75rem;
+	font-size: 0.8rem;
+	background: #f0f5f1;
+	border: 1px solid rgba(74, 107, 82, 0.2);
+	border-radius: 8px;
+	cursor: pointer;
+	color: #4a6b52;
+}
+
+.reminderList {
+	list-style: none;
+	margin: 0.5rem 0 0;
+	padding: 0;
+	font-size: 0.8rem;
+	color: #5a7260;
+}
+
+.reminderList li {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 0.35rem 0;
+}
+
+.reminderList button {
+	background: none;
+	border: none;
+	color: #8b5a5a;
+	cursor: pointer;
+	font-size: 0.75rem;
+}
