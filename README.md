@@ -235,7 +235,11 @@ Session copy and disclaimers live in `src/config/session.ts`. Server-side greeti
 
 To rebrand UI labels, edit `COMPANION_LABEL` and `UI_COPY` in `session.ts`.
 
-## Production deployment
+## Development
+
+1. simply run `npm run dev` and interact with the app running on port http://localhost:5173/
+
+## Production deployment(not needed for demo)
 
 1. Deploy the **Hono server** (Railway, Fly.io, Render, etc.) with `TAVUS_*` env vars.
 2. Deploy the **Vite static build** (`npm run build` → `dist/`).

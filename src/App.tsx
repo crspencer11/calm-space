@@ -1,12 +1,14 @@
-import React, { useCallback, useState } from 'react';
-import { CVIProvider } from './components/cvi/components/cvi-provider';
-import { Conversation } from './components/cvi/components/conversation';
-import type { ChatMessage } from './components/cvi/hooks/use-chat';
+import React, { lazy, Suspense, useCallback, useState } from 'react';
+import type { ChatMessage } from './types/chat';
 import { PreSessionScreen } from './components/PreSessionScreen';
 import { MoodCheckIn } from './components/MoodCheckIn';
 import { SessionSummary } from './components/SessionSummary';
 import { SessionHistory } from './components/SessionHistory';
-import { APP_NAME } from './config/session';
+import { APP_NAME, UI_COPY } from './config/session';
+
+const SessionView = lazy(() =>
+	import('./components/SessionView').then((m) => ({ default: m.SessionView }))
+);
 import { createConversation, fetchSessionSummary } from './lib/api';
 import { trackEvent } from './lib/analytics';
 import { getUserId } from './lib/user-id';
@@ -122,8 +124,7 @@ const App: React.FC = () => {
 	};
 
 	return (
-		<CVIProvider>
-			<div className={styles.appShell}>
+		<div className={styles.appShell}>
 				{screen !== 'session' && (
 					<>
 						<h1 className={styles.title}>{APP_NAME}</h1>
@@ -150,16 +151,25 @@ const App: React.FC = () => {
 
 				{screen === 'session' && conversationUrl && (
 					<div className={styles.conversationWrap}>
-						<Conversation
-							conversationUrl={conversationUrl}
-							audioOnly={audioOnly}
-							sessionStartedAt={sessionStartedAt}
-							onSessionEnd={handleSessionEnd}
-							onLeave={() => {
-								setConversationUrl(null);
-								setScreen('welcome');
-							}}
-						/>
+						<Suspense
+							fallback={
+								<div className={styles.loading}>
+									<div className={styles.spinner} aria-hidden />
+									<p>{UI_COPY.connecting}</p>
+								</div>
+							}
+						>
+							<SessionView
+								conversationUrl={conversationUrl}
+								audioOnly={audioOnly}
+								sessionStartedAt={sessionStartedAt}
+								onSessionEnd={handleSessionEnd}
+								onLeave={() => {
+									setConversationUrl(null);
+									setScreen('welcome');
+								}}
+							/>
+						</Suspense>
 					</div>
 				)}
 
@@ -173,8 +183,7 @@ const App: React.FC = () => {
 				)}
 
 				{screen === 'history' && <SessionHistory onBack={() => setScreen('welcome')} />}
-			</div>
-		</CVIProvider>
+		</div>
 	);
 };
 

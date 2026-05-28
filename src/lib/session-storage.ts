@@ -1,4 +1,4 @@
-import type { ChatMessage } from '../components/cvi/hooks/use-chat';
+import type { ChatMessage } from '../types/chat';
 
 export type SavedSession = {
 	id: string;

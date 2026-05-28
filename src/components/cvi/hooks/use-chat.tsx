@@ -1,14 +1,8 @@
 import { useCallback, useMemo, useReducer } from 'react';
 import { useObservableEvent, useSendAppMessage } from './cvi-events-hooks';
+import type { ChatMessage, ChatRole } from '../../../types/chat';
 
-export type ChatRole = 'user' | 'replica';
-
-export type ChatMessage = {
-	id: string;
-	role: ChatRole;
-	text: string;
-	createdAt: number;
-};
+export type { ChatMessage, ChatRole };
 
 type UtteranceLike = {
 	inference_id: string;
