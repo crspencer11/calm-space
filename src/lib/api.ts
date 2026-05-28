@@ -3,6 +3,8 @@ export type CreateConversationParams = {
 	audioOnly?: boolean;
 	displayName?: string;
 	userId?: string;
+	/** True when the user has prior saved sessions on this device */
+	isReturnVisit?: boolean;
 };
 
 export type CreateConversationResult = {

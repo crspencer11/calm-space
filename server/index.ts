@@ -3,7 +3,11 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { readFileSync, appendFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildConversationalContext, pickGreeting } from '../src/config/session.ts';
+import {
+	buildConversationalContext,
+	pickGreeting,
+	SESSION,
+} from '../src/config/session.ts';
 
 function loadEnv(): void {
 	const envPath = join(process.cwd(), '.env');
@@ -32,6 +36,7 @@ type CreateConversationBody = {
 	audioOnly?: boolean;
 	displayName?: string;
 	userId?: string;
+	isReturnVisit?: boolean;
 };
 
 app.post('/api/conversations', async (c) => {
@@ -41,7 +46,10 @@ app.post('/api/conversations', async (c) => {
 
 	if (!apiKey || !personaId || !replicaId) {
 		return c.json(
-			{ error: 'Server missing Tavus configuration. Set TAVUS_API_KEY, TAVUS_PERSONA_ID, and TAVUS_REPLICA_ID in .env' },
+			{
+				error:
+					'Server missing Tavus configuration. Set TAVUS_API_KEY, TAVUS_PERSONA_ID, and TAVUS_REPLICA_ID in .env',
+			},
 			500
 		);
 	}
@@ -53,23 +61,19 @@ app.post('/api/conversations', async (c) => {
 		// empty body is fine
 	}
 
-	const moodContext =
-		typeof body.mood === 'number'
-			? `The user rated their mood as ${body.mood}/5 before this session. Mention it only if it fits naturally — do not lead with "I see you're feeling…".`
-			: '';
-
-	const nameContext = body.displayName?.trim()
-		? `The user's preferred name is ${body.displayName.trim()}. Use it occasionally, not every sentence.`
-		: '';
-
-	const conversationalContext = buildConversationalContext([nameContext, moodContext]);
+	const conversationalContext = buildConversationalContext({
+		mood: typeof body.mood === 'number' ? body.mood : undefined,
+		displayName: body.displayName,
+		audioOnly: body.audioOnly ?? false,
+		isReturnVisit: body.isReturnVisit ?? false,
+	});
 
 	const memoryStore = body.userId ? `therapist-user-${body.userId}` : undefined;
 
 	const tavusBody: Record<string, unknown> = {
 		persona_id: personaId,
 		replica_id: replicaId,
-		conversation_name: 'Support check-in',
+		conversation_name: SESSION.conversationName,
 		custom_greeting: pickGreeting(),
 		conversational_context: conversationalContext,
 		audio_only: body.audioOnly ?? false,
@@ -153,7 +157,7 @@ app.post('/api/sessions/summary', async (c) => {
 						{
 							role: 'system',
 							content:
-								'Write a brief, warm private session recap for the user (3-5 sentences). Reflect themes and feelings discussed. Do not diagnose. Note one gentle suggestion if appropriate. Not clinical advice.',
+								'Write a brief, warm private session recap for the user (3-5 sentences). Reflect themes and feelings discussed. Do not diagnose. Note one gentle suggestion if appropriate. Not clinical advice. Sound human, not clinical.',
 						},
 						{
 							role: 'user',
@@ -174,11 +178,14 @@ app.post('/api/sessions/summary', async (c) => {
 	}
 
 	const userLines = body.transcript?.filter((m) => m.role === 'user').map((m) => m.text) ?? [];
-	const companionLines = body.transcript?.filter((m) => m.role === 'replica').map((m) => m.text) ?? [];
+	const companionLines =
+		body.transcript?.filter((m) => m.role === 'replica').map((m) => m.text) ?? [];
 
 	const summaryParts = [
 		body.mood != null ? `You started this session at mood ${body.mood}/5.` : null,
-		body.durationMs ? `Session length: about ${Math.max(1, Math.round(body.durationMs / 60000))} minute(s).` : null,
+		body.durationMs
+			? `Session length: about ${Math.max(1, Math.round(body.durationMs / 60000))} minute(s).`
+			: null,
 		userLines.length ? `You shared ${userLines.length} message(s) during the conversation.` : null,
 		companionLines.length ? `Your companion responded ${companionLines.length} time(s).` : null,
 		userLines.length
@@ -196,6 +203,22 @@ app.get('/api/health', (c) => c.json({ ok: true }));
 
 const port = Number(process.env.PORT ?? 3001);
 
-console.log(`API server listening on http://localhost:${port}`);
+const server = serve({
+	fetch: app.fetch,
+	port,
+});
 
-serve({ fetch: app.fetch, port });
+server.on('listening', () => {
+	console.log(`API server listening on http://localhost:${port}`);
+});
+
+server.on('error', (err: NodeJS.ErrnoException) => {
+	if (err.code === 'EADDRINUSE') {
+		console.error(
+			`Port ${port} is already in use. Stop the other process (e.g. lsof -i :${port}) or set PORT to another value in .env`
+		);
+	} else {
+		console.error(err);
+	}
+	process.exit(1);
+});

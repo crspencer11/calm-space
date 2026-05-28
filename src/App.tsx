@@ -10,7 +10,7 @@ import { APP_NAME } from './config/session';
 import { createConversation, fetchSessionSummary } from './lib/api';
 import { trackEvent } from './lib/analytics';
 import { getUserId } from './lib/user-id';
-import { saveSession, type SavedSession } from './lib/session-storage';
+import { getSessions, saveSession, type SavedSession } from './lib/session-storage';
 import styles from './App.module.css';
 
 type Screen = 'welcome' | 'mood' | 'session' | 'summary' | 'history';
@@ -50,6 +50,7 @@ const App: React.FC = () => {
 				audioOnly: opts.audioOnly,
 				displayName,
 				userId: getUserId(),
+				isReturnVisit: getSessions().length > 0,
 			});
 
 			setSessionStartedAt(Date.now());

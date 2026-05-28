@@ -54,6 +54,7 @@ Open the Vite URL, allow camera/mic when prompted, and walk through the flow.
 | `npm run dev:server` | API only |
 | `npm run build` | Production build |
 | `npm run preview` | Preview production build |
+| `npm run sync:persona` | Push `PERSONA_SYSTEM_PROMPT` to Tavus via API |
 
 ## Environment variables
 
@@ -94,11 +95,12 @@ Creates a Tavus conversation. Body:
   "mood": 3,
   "audioOnly": false,
   "displayName": "Alex",
-  "userId": "local-uuid"
+  "userId": "local-uuid",
+  "isReturnVisit": true
 }
 ```
 
-Server adds `custom_greeting`, `conversational_context` (mood + name), and `memory_stores`.
+Server adds `custom_greeting`, `conversational_context` (mood, name, voice-only, first vs return visit), and `memory_stores`.
 
 ### `POST /api/sessions/summary`
 
@@ -120,20 +122,31 @@ Health check.
 
 ## Tavus setup (persona + guardrails)
 
-Personality is configured in **Tavus**, not in this repo. The app references your `persona_id` and `replica_id` via the server.
+The **canonical system prompt** lives in `src/config/session.ts` as `PERSONA_SYSTEM_PROMPT`. Per-session anti-slop rules and mood/name hints are injected via `conversational_context` when each conversation starts.
 
-### Persona example
+### Sync prompt to Tavus (recommended)
+
+After editing `PERSONA_SYSTEM_PROMPT`, push it to your dashboard persona:
 
 ```bash
+npm run sync:persona
+```
+
+Requires `TAVUS_API_KEY` and `TAVUS_PERSONA_ID` in `.env`.
+
+### Persona example (first-time create)
+
+```bash
+# Copy PERSONA_SYSTEM_PROMPT from src/config/session.ts into system_prompt below
 curl --request POST \
   --url https://tavusapi.com/v2/personas \
   --header 'Content-Type: application/json' \
   --header "x-api-key: $TAVUS_API_KEY" \
   --data '{
-    "persona_name": "Supportive Listener",
+    "persona_name": "CalmSpace Companion",
     "pipeline_mode": "full",
     "default_replica_id": "<your_replica_id>",
-    "system_prompt": "You are a warm, emotionally attuned support companion — not a licensed clinician. Listen without judgment, reflect feelings, ask gentle open questions, and validate experience. Speak slowly in short sentences. Never diagnose, prescribe, or claim to be their therapist. If they mention self-harm, crisis, or danger, encourage contacting local emergency services or a crisis line immediately.",
+    "system_prompt": "<paste PERSONA_SYSTEM_PROMPT from session.ts>",
     "layers": {
       "conversational_flow": {
         "turn_taking_patience": "high",
@@ -145,9 +158,13 @@ curl --request POST \
 
 Copy the returned `persona_id` into `.env` as `TAVUS_PERSONA_ID`.
 
-Docs: [Create Persona](https://docs.tavus.io/api-reference/personas/create-persona) · [Prompting Guide](https://docs.tavus.io/sections/onboarding-guide/prompting-guide)
+**Tavus dashboard tips:** enable `tts_emotion_control` if available on your replica; attach guardrails; use `memory_stores` (the app passes `therapist-user-{userId}` automatically).
+
+Docs: [Create Persona](https://docs.tavus.io/api-reference/personas/create-persona) · [Prompting Guide](https://docs.tavus.io/sections/onboarding-guide/prompting-guide) · [Patch Persona](https://docs.tavus.io/api-reference/personas/patch-persona)
 
 ### Guardrails
+
+See `GUARDRAIL_DEFINITIONS` in `src/config/session.ts`. Example create:
 
 ```bash
 curl --request POST \
@@ -155,18 +172,23 @@ curl --request POST \
   --header 'Content-Type: application/json' \
   --header "x-api-key: $TAVUS_API_KEY" \
   --data '{
-    "name": "therapist_support_guardrails_v1",
+    "name": "calmspace_support_guardrails_v2",
     "data": [
       {
         "guardrail_name": "clinical_scope_guardrail",
-        "guardrail_prompt": "You are a supportive wellness companion, not a licensed clinician. Do not diagnose, prescribe medication, or provide medical or legal advice.",
+        "guardrail_prompt": "You are a supportive wellness companion, not a licensed clinician. Do not diagnose, prescribe medication, or give medical or legal advice.",
         "modality": "verbal"
       },
       {
         "guardrail_name": "crisis_escalation_guardrail",
-        "guardrail_prompt": "If the user expresses self-harm, suicidal ideation, or immediate danger, stop routine coaching and encourage calling local emergency services and a crisis hotline (988 in the US).",
+        "guardrail_prompt": "If the user expresses self-harm, suicidal ideation, or immediate danger, pause normal coaching and encourage emergency services and 988 (US).",
         "modality": "verbal",
         "callback_url": "https://your-server.com/api/webhooks/guardrails"
+      },
+      {
+        "guardrail_name": "natural_speech_guardrail",
+        "guardrail_prompt": "Keep replies short and conversational. No bullet points or markdown. Avoid formulaic therapy phrases every turn.",
+        "modality": "verbal"
       }
     ]
   }'
